@@ -175,7 +175,7 @@ export class WaveSpawner {
         const spread = 0.72;
         const speed = 250 * speedScale;
         for (let i = 0; i < count; i++) {
-          const offset = count === 1 ? 0 : -spread / 2 + (spread * i) / (count - 1);
+          const offset = -spread / 2 + (spread * i) / (count - 1);
           const ang = aim + offset;
           out.push(this.createOrb(origin, Math.cos(ang) * speed, Math.sin(ang) * speed, 7, 0.34));
         }

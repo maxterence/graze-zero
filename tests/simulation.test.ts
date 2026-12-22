@@ -124,7 +124,11 @@ describe('GameSimulation', () => {
 
     sim.stepFrame(5.0, idleInput());
     // Clamped to MAX_FRAME_DT (0.05s) -> orb moves at most 10 units
-    expect(sim.hazards[0].pos.x).toBeLessThanOrEqual(110.5);
+    const orb = sim.hazards[0];
+    expect(orb.kind).toBe('orb');
+    if (orb.kind === 'orb') {
+      expect(orb.pos.x).toBeLessThanOrEqual(110.5);
+    }
     expect(sim.elapsed).toBeLessThanOrEqual(0.06);
   });
 
