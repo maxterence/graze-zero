@@ -200,4 +200,20 @@ describe('GameSimulation', () => {
     expect(sim.phase).toBe('playing');
     expect(sim.grazeCount).toBe(0);
   });
+
+  it('forces a stationary AFK player to move within 3.5s across 20 different seeds', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const sim = new GameSimulation();
+      sim.startRun('endless', seed);
+      let died = false;
+      for (let i = 0; i < 70; i++) {
+        sim.stepFrame(0.05, idleInput());
+        if (sim.phase === 'hitstop' || sim.phase === 'gameover') {
+          died = true;
+          break;
+        }
+      }
+      expect(died, `AFK player survived 3.5s on seed ${seed}`).toBe(true);
+    }
+  });
 });

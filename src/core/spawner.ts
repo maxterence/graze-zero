@@ -22,7 +22,7 @@ type PatternKind =
 
 export class WaveSpawner {
   private rng: PRNG;
-  private cooldown = 0.65;
+  private cooldown = 0.35;
   private nextId = 1;
   private spiralAngle = 0;
 
@@ -32,7 +32,7 @@ export class WaveSpawner {
 
   reset(rng: PRNG): void {
     this.rng = rng;
-    this.cooldown = 0.65;
+    this.cooldown = 0.35;
     this.nextId = 1;
     this.spiralAngle = 0;
   }
@@ -64,16 +64,16 @@ export class WaveSpawner {
   }
 
   private getCadence(tier: 0 | 1 | 2 | 3, elapsed: number): number {
-    const jitter = this.rng.range(-0.08, 0.1);
-    if (tier === 0) return Math.max(1.2, 1.65 - elapsed * 0.015 + jitter);
-    if (tier === 1) return Math.max(0.95, 1.25 - (elapsed - 15) * 0.008 + jitter);
-    if (tier === 2) return Math.max(0.72, 0.92 - (elapsed - 45) * 0.003 + jitter);
-    return Math.max(0.55, 0.7 - Math.min(0.12, (elapsed - 90) * 0.001) + jitter);
+    const jitter = this.rng.range(-0.07, 0.08);
+    if (tier === 0) return Math.max(0.95, 1.35 - elapsed * 0.025 + jitter);
+    if (tier === 1) return Math.max(0.82, 1.1 - (elapsed - 15) * 0.008 + jitter);
+    if (tier === 2) return Math.max(0.66, 0.85 - (elapsed - 45) * 0.003 + jitter);
+    return Math.max(0.5, 0.64 - Math.min(0.12, (elapsed - 90) * 0.001) + jitter);
   }
 
   private pickPattern(tier: 0 | 1 | 2 | 3): PatternKind {
     if (tier === 0) {
-      return this.rng.pick(['orbFan', 'orbFan', 'orbRadial', 'laserSingle'] as const);
+      return this.rng.pick(['orbFan', 'orbFan', 'orbRadial', 'laserSingle', 'seekerPack'] as const);
     }
     if (tier === 1) {
       return this.rng.pick([
@@ -171,13 +171,14 @@ export class WaveSpawner {
       case 'orbFan': {
         const origin = this.sampleSafePerimeterPoint(playerPos);
         const aim = Math.atan2(playerPos.y - origin.y, playerPos.x - origin.x);
-        const count = tier === 0 ? 4 : tier === 1 ? 5 : tier === 2 ? 7 : 9;
-        const spread = 0.72;
-        const speed = 250 * speedScale;
+        // Always odd count so the center projectile aims directly at the player
+        const count = tier === 0 ? 5 : tier === 1 ? 7 : tier === 2 ? 9 : 11;
+        const spread = 0.76;
+        const speed = 285 * speedScale;
         for (let i = 0; i < count; i++) {
           const offset = -spread / 2 + (spread * i) / (count - 1);
           const ang = aim + offset;
-          out.push(this.createOrb(origin, Math.cos(ang) * speed, Math.sin(ang) * speed, 7, 0.34));
+          out.push(this.createOrb(origin, Math.cos(ang) * speed, Math.sin(ang) * speed, 7, 0.32));
         }
         break;
       }
@@ -185,11 +186,12 @@ export class WaveSpawner {
       case 'orbRadial': {
         const origin = this.sampleSafePerimeterPoint(playerPos);
         const count = tier === 0 ? 8 : tier === 1 ? 10 : tier === 2 ? 12 : 14;
-        const baseAngle = this.rng.range(0, Math.PI * 2);
-        const speed = 225 * speedScale;
+        // Anchor one spoke directly on the player so standing still is never safe
+        const baseAngle = Math.atan2(playerPos.y - origin.y, playerPos.x - origin.x);
+        const speed = 255 * speedScale;
         for (let i = 0; i < count; i++) {
           const ang = baseAngle + (Math.PI * 2 * i) / count;
-          out.push(this.createOrb(origin, Math.cos(ang) * speed, Math.sin(ang) * speed, 6.5, 0.36));
+          out.push(this.createOrb(origin, Math.cos(ang) * speed, Math.sin(ang) * speed, 6.5, 0.34));
         }
         break;
       }
@@ -199,10 +201,10 @@ export class WaveSpawner {
         const arms = tier >= 3 ? 6 : 5;
         const waves = 2;
         for (let w = 0; w < waves; w++) {
-          const speed = (205 + w * 65) * speedScale;
+          const speed = (225 + w * 65) * speedScale;
           for (let i = 0; i < arms; i++) {
             const ang = this.spiralAngle + w * 0.28 + (Math.PI * 2 * i) / arms;
-            out.push(this.createOrb(origin, Math.cos(ang) * speed, Math.sin(ang) * speed, 6, 0.38 + w * 0.14));
+            out.push(this.createOrb(origin, Math.cos(ang) * speed, Math.sin(ang) * speed, 6, 0.36 + w * 0.14));
           }
         }
         this.spiralAngle += 0.55;
@@ -211,19 +213,15 @@ export class WaveSpawner {
 
       case 'laserSingle': {
         const angle = this.rng.range(0, Math.PI);
-        const target = {
-          x: playerPos.x + this.rng.range(-40, 40),
-          y: playerPos.y + this.rng.range(-40, 40),
-        };
-        const telegraph = Math.max(0.62, 0.86 - tier * 0.07);
-        out.push(this.createLaser(target, angle, 11, telegraph, 0.34));
+        const telegraph = Math.max(0.62, 0.82 - tier * 0.06);
+        out.push(this.createLaser(playerPos, angle, 11, telegraph, 0.34));
         events.push('laser_warn');
         break;
       }
 
       case 'laserCross': {
         const baseAngle = this.rng.range(0, Math.PI / 2);
-        const telegraph = Math.max(0.6, 0.84 - tier * 0.07);
+        const telegraph = Math.max(0.6, 0.82 - tier * 0.06);
         const beams = tier >= 3 ? 3 : 2;
         for (let i = 0; i < beams; i++) {
           const ang = baseAngle + (Math.PI * i) / beams;
@@ -234,8 +232,8 @@ export class WaveSpawner {
       }
 
       case 'seekerPack': {
-        const count = tier <= 1 ? 2 : tier === 2 ? 3 : 4;
-        const speed = 245 * speedScale;
+        const count = tier === 0 ? 2 : tier === 1 ? 3 : tier === 2 ? 4 : 5;
+        const speed = 265 * speedScale;
         for (let i = 0; i < count; i++) {
           const origin = this.sampleSafePerimeterPoint(playerPos);
           const ang = Math.atan2(playerPos.y - origin.y, playerPos.x - origin.x);
@@ -246,9 +244,9 @@ export class WaveSpawner {
             vel: { x: Math.cos(ang) * speed, y: Math.sin(ang) * speed },
             speed,
             radius: 8,
-            telegraphRemaining: 0.42,
+            telegraphRemaining: 0.38,
             homingRemaining: 1.35,
-            turnRate: 2.0 + tier * 0.2,
+            turnRate: 2.1 + tier * 0.2,
             age: 0,
             grazed: false,
           };
