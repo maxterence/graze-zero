@@ -1,21 +1,39 @@
 import { ARENA_SIZE, InputState, Rect, TUNING, Vec2, ViewportLayout } from '../types';
 import { clampToArena } from './../core/math';
 
-export function computeViewportLayout(viewportWidth: number, viewportHeight: number): ViewportLayout {
+export interface SafeAreaInsets {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+const ZERO_INSETS: SafeAreaInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+
+export function computeViewportLayout(
+  viewportWidth: number,
+  viewportHeight: number,
+  insets: SafeAreaInsets = ZERO_INSETS,
+): ViewportLayout {
   const safeW = Math.max(320, viewportWidth);
   const safeH = Math.max(320, viewportHeight);
+  const topInset = Math.max(0, insets.top);
+  const rightInset = Math.max(0, insets.right);
+  const bottomInset = Math.max(0, insets.bottom);
+  const leftInset = Math.max(0, insets.left);
   const orientation: 'portrait' | 'landscape' = safeH >= safeW ? 'portrait' : 'landscape';
 
   if (orientation === 'portrait') {
-    const topHud = 64;
-    const bottomZone = Math.max(118, Math.min(176, safeH * 0.2));
+    const topHud = topInset + 60;
+    const padSize = 84;
+    const bottomZone = Math.max(padSize + 24 + bottomInset, Math.min(176, safeH * 0.2) + bottomInset);
     const sideMargin = 14;
-    const maxW = safeW - sideMargin * 2;
-    const maxH = safeH - topHud - bottomZone;
-    const arenaSizePx = Math.max(200, Math.floor(Math.min(maxW, maxH)));
+    const usableW = Math.max(200, safeW - leftInset - rightInset - sideMargin * 2);
+    const usableH = Math.max(200, safeH - topHud - bottomZone);
+    const arenaSizePx = Math.max(200, Math.floor(Math.min(usableW, usableH)));
 
-    const arenaX = Math.floor((safeW - arenaSizePx) / 2);
-    const leftoverY = Math.max(0, maxH - arenaSizePx);
+    const arenaX = Math.floor(leftInset + (safeW - leftInset - rightInset - arenaSizePx) / 2);
+    const leftoverY = Math.max(0, usableH - arenaSizePx);
     const arenaY = Math.floor(topHud + leftoverY * 0.35);
 
     const arenaRect: Rect = {
@@ -25,17 +43,20 @@ export function computeViewportLayout(viewportWidth: number, viewportHeight: num
       height: arenaSizePx,
     };
 
-    const padSize = 84;
     const arenaBottom = arenaRect.y + arenaRect.height;
-    const belowSpace = Math.max(padSize, safeH - arenaBottom);
+    const maxDashY = safeH - bottomInset - padSize - 8;
+    const belowSpace = Math.max(padSize, safeH - bottomInset - arenaBottom);
     const dashY = Math.min(
-      safeH - padSize - 18,
-      Math.max(arenaBottom + 12, arenaBottom + Math.floor((belowSpace - padSize) / 2)),
+      maxDashY,
+      Math.max(arenaBottom + 8, arenaBottom + Math.floor((belowSpace - padSize) / 2)),
     );
-    const dashX = Math.min(safeW - padSize - 20, arenaRect.x + arenaRect.width - padSize);
+    const dashX = Math.min(
+      safeW - rightInset - padSize - 16,
+      arenaRect.x + arenaRect.width - padSize,
+    );
 
     const dashPadRect: Rect = {
-      x: Math.max(16, dashX),
+      x: Math.max(leftInset + 16, dashX),
       y: Math.max(arenaBottom, dashY),
       width: padSize,
       height: padSize,
@@ -53,14 +74,17 @@ export function computeViewportLayout(viewportWidth: number, viewportHeight: num
   }
 
   // Landscape
-  const topHud = 56;
-  const bottomPad = 14;
-  const sideReserve = Math.max(96, Math.min(130, safeW * 0.14));
-  const maxW = safeW - sideReserve * 2;
-  const maxH = safeH - topHud - bottomPad;
+  const topHud = topInset + 54;
+  const bottomPad = bottomInset + 12;
+  const padSize = 76;
+  const sideReserve = Math.max(padSize + 20, Math.min(130, safeW * 0.14));
+  const leftReserve = Math.max(sideReserve, leftInset + 16);
+  const rightReserve = Math.max(sideReserve, rightInset + padSize + 16);
+  const maxW = Math.max(200, safeW - leftReserve - rightReserve);
+  const maxH = Math.max(200, safeH - topHud - bottomPad);
   const arenaSizePx = Math.max(200, Math.floor(Math.min(maxW, maxH)));
 
-  const arenaX = Math.floor((safeW - arenaSizePx) / 2);
+  const arenaX = Math.floor(leftReserve + Math.max(0, (maxW - arenaSizePx) / 2));
   const arenaY = Math.floor(topHud + Math.max(0, (maxH - arenaSizePx) / 2));
 
   const arenaRect: Rect = {
@@ -70,14 +94,14 @@ export function computeViewportLayout(viewportWidth: number, viewportHeight: num
     height: arenaSizePx,
   };
 
-  const padSize = 76;
   const rightEdge = arenaRect.x + arenaRect.width;
-  const rightSpace = safeW - rightEdge;
+  const maxDashX = safeW - rightInset - padSize - 8;
+  const rightSpace = Math.max(padSize, safeW - rightInset - rightEdge);
   const dashX = Math.min(
-    safeW - padSize - 16,
+    maxDashX,
     Math.max(rightEdge + 8, rightEdge + Math.floor((rightSpace - padSize) / 2)),
   );
-  const dashY = Math.max(topHud + 8, safeH - padSize - 24);
+  const dashY = Math.max(topHud + 8, safeH - bottomInset - padSize - 16);
 
   const dashPadRect: Rect = {
     x: Math.max(rightEdge, dashX),
@@ -204,7 +228,7 @@ export class InputController {
 
   syncAnchor(playerPos: Vec2): void {
     this.touchTracker.syncAnchor(playerPos);
-    if (this.mouseDragging) {
+    if (this.mouseTarget !== null) {
       this.mouseTarget = { ...playerPos };
     }
   }
@@ -361,6 +385,8 @@ export class InputController {
 
     if (e.pointerType === 'touch') {
       this.touchDetected = true;
+      this.mouseTarget = null;
+      this.mouseDragging = false;
       e.preventDefault();
       if (!this.callbacks.isPlaying()) {
         this.callbacks.onQuickAction();
@@ -410,7 +436,12 @@ export class InputController {
       return;
     }
 
-    if (this.callbacks.isPlaying() && (this.mouseDragging || (this.activeMode === 'pointer' && this.isInsideArena(e.clientX, e.clientY)))) {
+    if (this.touchTracker.isDragging()) return;
+
+    if (
+      this.callbacks.isPlaying() &&
+      (this.mouseDragging || (this.activeMode === 'pointer' && this.isInsideArena(e.clientX, e.clientY)))
+    ) {
       this.mouseTarget = this.screenToArena(e.clientX, e.clientY);
     }
   };

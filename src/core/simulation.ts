@@ -50,6 +50,7 @@ export class GameSimulation {
   private visualRng: PRNG = createPRNG(1337);
   private spawner: WaveSpawner = new WaveSpawner(this.rng);
   private accumulator = 0;
+  private pendingDash = false;
   private hitStopRemaining = 0;
   private multiplierDecayTimer = 0;
   private afterimageTimer = 0;
@@ -81,6 +82,7 @@ export class GameSimulation {
     this.shakeIntensity = 0;
     this.gridPulse = 0;
     this.accumulator = 0;
+    this.pendingDash = false;
     this.hitStopRemaining = 0;
     this.multiplierDecayTimer = 0;
     this.afterimageTimer = 0;
@@ -117,15 +119,20 @@ export class GameSimulation {
       return events;
     }
 
+    if (input.dashPressed) {
+      this.pendingDash = true;
+    }
+
     this.accumulator += dt;
-    let dashPending = input.dashPressed;
 
     while (this.accumulator + 1e-9 >= FIXED_DT) {
       this.accumulator = Math.max(0, this.accumulator - FIXED_DT);
-      this.stepFixed(FIXED_DT, { ...input, dashPressed: dashPending }, events);
-      dashPending = false;
+      const dashNow = this.pendingDash;
+      this.pendingDash = false;
+      this.stepFixed(FIXED_DT, { ...input, dashPressed: dashNow }, events);
       if (this.phase !== 'playing') {
         this.accumulator = 0;
+        this.pendingDash = false;
         break;
       }
     }
@@ -188,8 +195,9 @@ export class GameSimulation {
     // 3. Move player with unified speed cap
     this.player.prevPos = { ...this.player.pos };
     const margin = TUNING.playerVisualRadius;
+    const isDashingThisTick = this.player.dashRemaining > 0;
 
-    if (this.player.dashRemaining > 0) {
+    if (isDashingThisTick) {
       this.player.dashRemaining = Math.max(0, this.player.dashRemaining - dt);
       const nextPos = {
         x: this.player.pos.x + this.player.dashDir.x * TUNING.dashSpeed * dt,
@@ -252,8 +260,7 @@ export class GameSimulation {
     this.updateHazards(dt, events);
 
     // 6. Evaluate swept collision & vulnerable-only graze
-    const isInvulnerable = this.player.dashRemaining > 0;
-    if (!isInvulnerable) {
+    if (!isDashingThisTick) {
       for (const h of this.hazards) {
         if (h.telegraphRemaining > 0) continue;
         if (this.intersectsHazard(this.player.prevPos, this.player.pos, h, TUNING.playerCoreRadius)) {

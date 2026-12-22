@@ -35,4 +35,14 @@ describe('ViewportLayout & Mobile Touch Controls', () => {
     expect(result).toBe('drag');
     expect(tracker.getTarget()).toEqual({ x: 500, y: 400 });
   });
+
+  it('respects safe-area insets on notched portrait and landscape phones', () => {
+    const portrait = computeViewportLayout(375, 667, { top: 59, right: 0, bottom: 34, left: 0 });
+    expect(portrait.arenaRect.y).toBeGreaterThanOrEqual(59 + 56);
+    expect(portrait.dashPadRect.y + portrait.dashPadRect.height).toBeLessThanOrEqual(667 - 34);
+
+    const landscape = computeViewportLayout(667, 375, { top: 0, right: 44, bottom: 21, left: 44 });
+    expect(landscape.dashPadRect.x + landscape.dashPadRect.width).toBeLessThanOrEqual(667 - 44);
+    expect(landscape.dashPadRect.y + landscape.dashPadRect.height).toBeLessThanOrEqual(375 - 21);
+  });
 });

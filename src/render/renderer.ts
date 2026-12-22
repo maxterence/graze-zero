@@ -11,6 +11,12 @@ import {
   WallHazard,
 } from '../types';
 
+export function computeLaserAlpha(activeRemaining: number, activeTotal: number): number {
+  const fadeWindow = Math.min(0.06, Math.max(0.01, activeTotal));
+  if (activeRemaining >= fadeWindow) return 1;
+  return Math.max(0, activeRemaining / fadeWindow);
+}
+
 export class GameRenderer {
   private ctx: CanvasRenderingContext2D;
   private dpr = 1;
@@ -278,7 +284,7 @@ export class GameRenderer {
   }
 
   private drawLaser(ctx: CanvasRenderingContext2D, h: LaserHazard): void {
-    const fade = Math.min(1, h.activeRemaining / Math.max(0.01, h.activeTotal) * 1.4);
+    const fade = computeLaserAlpha(h.activeRemaining, h.activeTotal);
     ctx.lineCap = 'round';
 
     // Outer glow

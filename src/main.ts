@@ -178,8 +178,22 @@ function updateHud(): void {
   }
 }
 
+function readSafeAreaInsets(): { top: number; right: number; bottom: number; left: number } {
+  const styles = getComputedStyle(document.documentElement);
+  const parsePx = (v: string) => {
+    const n = parseFloat(v);
+    return Number.isFinite(n) ? n : 0;
+  };
+  return {
+    top: parsePx(styles.getPropertyValue('--sat')),
+    right: parsePx(styles.getPropertyValue('--sar')),
+    bottom: parsePx(styles.getPropertyValue('--sab')),
+    left: parsePx(styles.getPropertyValue('--sal')),
+  };
+}
+
 function handleResize(): void {
-  layout = computeViewportLayout(window.innerWidth, window.innerHeight);
+  layout = computeViewportLayout(window.innerWidth, window.innerHeight, readSafeAreaInsets());
   input.setLayout(layout);
   renderer.resize(layout, window.devicePixelRatio || 1);
   syncDashPadVisibility();
@@ -219,8 +233,10 @@ btnSwitchMode.addEventListener('click', () => {
 
 btnShare.addEventListener('click', async () => {
   if (!lastStats) return;
+  const stats = lastStats;
   const url = `${window.location.origin}${window.location.pathname}`;
-  const res = await shareRunResult(lastStats, url);
+  const res = await shareRunResult(stats, url);
+  if (lastStats !== stats) return;
   if (res === 'copied') {
     btnShare.textContent = 'COPIED!';
   } else if (res === 'shared') {
@@ -245,12 +261,19 @@ syncControlsHint();
 handleResize();
 
 let lastFrameMs = performance.now();
+let wasDashing = false;
 function frame(nowMs: number): void {
   const dt = (nowMs - lastFrameMs) / 1000;
   lastFrameMs = nowMs;
 
   const events = sim.stepFrame(dt, input.consumeInput());
   sound.handleEvents(events);
+
+  const isDashing = sim.player.dashRemaining > 0;
+  if (wasDashing && !isDashing) {
+    input.syncAnchor(sim.player.pos);
+  }
+  wasDashing = isDashing;
 
   if (prevPhase !== 'gameover' && sim.phase === 'gameover') {
     showGameOver();

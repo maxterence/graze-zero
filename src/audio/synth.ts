@@ -23,7 +23,7 @@ export class SoundEngine {
         this.ctx = null;
       }
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
+    if (this.ctx && this.ctx.state !== 'running') {
       void this.ctx.resume().catch(() => {});
     }
   }

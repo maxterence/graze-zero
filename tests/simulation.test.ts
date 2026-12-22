@@ -155,4 +155,49 @@ describe('GameSimulation', () => {
     expect(events.some((e) => e.type === 'death')).toBe(true);
     expect(sim.phase).toBe('hitstop');
   });
+
+  it('preserves dashPressed across sub-FIXED_DT high-refresh frames (240Hz)', () => {
+    const sim = new GameSimulation();
+    sim.startRun('endless', 6);
+    const halfStep = FIXED_DT * 0.5; // 240Hz frame (< FIXED_DT)
+
+    const e1 = sim.stepFrame(halfStep, { ...idleInput(), moveDir: { x: 1, y: 0 }, dashPressed: true });
+    expect(e1).toHaveLength(0); // accumulator not yet >= FIXED_DT
+
+    const e2 = sim.stepFrame(halfStep, { ...idleInput(), moveDir: { x: 1, y: 0 }, dashPressed: false });
+    expect(e2.some((e) => e.type === 'dash')).toBe(true);
+    expect(sim.player.dashRemaining).toBeGreaterThan(0);
+  });
+
+  it('remains invulnerable and disables graze on the final partial dash tick', () => {
+    const sim = new GameSimulation();
+    sim.startRun('endless', 7);
+    // Start dash on tick 1
+    sim.stepFrame(FIXED_DT, { ...idleInput(), moveDir: { x: 1, y: 0 }, dashPressed: true });
+    // Advance 20 more ticks (total 21 ticks = 0.175s; 0.005s remaining < FIXED_DT)
+    for (let i = 0; i < 20; i++) {
+      sim.stepFrame(FIXED_DT, idleInput());
+    }
+    expect(sim.player.dashRemaining).toBeGreaterThan(0);
+    expect(sim.player.dashRemaining).toBeLessThan(FIXED_DT);
+
+    // Place a lethal orb directly in front of the player on the final dash tick
+    sim.hazards = [
+      {
+        id: 9010,
+        kind: 'orb',
+        pos: { x: sim.player.pos.x + 5, y: sim.player.pos.y },
+        vel: { x: 0, y: 0 },
+        radius: 10,
+        telegraphRemaining: 0,
+        age: 0,
+        grazed: false,
+      },
+    ];
+
+    const finalEvents = sim.stepFrame(FIXED_DT, idleInput());
+    expect(finalEvents.some((e) => e.type === 'death')).toBe(false);
+    expect(sim.phase).toBe('playing');
+    expect(sim.grazeCount).toBe(0);
+  });
 });
