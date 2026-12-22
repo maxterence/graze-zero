@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#070912" />
+    <meta name="description" content="GRAZE ZERO — High-speed neon vector dodge & graze arcade game." />
+    <title>GRAZE ZERO</title>
+  </head>
+  <body>
+    <canvas id="game-canvas" aria-label="GRAZE ZERO game arena"></canvas>
+
+    <header class="hud" id="hud">
+      <div class="hud-left">
+        <div class="hud-stat">
+          <span class="hud-label">TIME</span>
+          <span class="hud-value mono" id="hud-time">00:00.0</span>
+        </div>
+        <div class="hud-stat">
+          <span class="hud-label">SCORE</span>
+          <span class="hud-value mono" id="hud-score">0</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <span class="hud-mult mono" id="hud-mult">x1.0</span>
+        <div class="dash-bar-track" aria-label="Dash cooldown">
+          <div class="dash-bar-fill" id="hud-dash-fill"></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <span class="mode-pill mono" id="hud-mode">ENDLESS</span>
+        <button
+          id="btn-mute"
+          class="icon-btn"
+          type="button"
+          data-ui-control
+          aria-label="Toggle sound"
+          aria-pressed="false"
+        >
+          <span id="mute-icon" aria-hidden="true">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <button
+      id="dash-pad"
+      class="dash-pad hidden"
+      type="button"
+      data-ui-control
+      aria-label="Phase Dash"
+    >
+      <span class="dash-pad-label">DASH</span>
+      <span class="dash-pad-sub mono" id="dash-pad-sub">READY</span>
+    </button>
+
+    <section class="overlay" id="title-overlay" aria-label="Start screen">
+      <div class="panel" data-ui-control>
+        <h1 class="title">GRAZE <span class="accent">ZERO</span></h1>
+        <p class="subtitle">Dodge lethal geometry. Graze close to supercharge your Phase Dash.</p>
+
+        <div class="mode-switch" role="tablist" aria-label="Game mode">
+          <button
+            id="mode-endless"
+            class="mode-btn active"
+            type="button"
+            role="tab"
+            aria-selected="true"
+            data-ui-control
+          >
+            <span class="mode-name">ENDLESS</span>
+            <span class="mode-best mono" id="best-endless">BEST 0</span>
+          </button>
+          <button
+            id="mode-daily"
+            class="mode-btn"
+            type="button"
+            role="tab"
+            aria-selected="false"
+            data-ui-control
+          >
+            <span class="mode-name" id="daily-btn-label">DAILY</span>
+            <span class="mode-best mono" id="best-daily">BEST 0</span>
+          </button>
+        </div>
+
+        <button id="btn-play" class="primary-btn" type="button" data-ui-control>PLAY</button>
+
+        <p class="controls-hint" id="controls-hint">
+          WASD / Arrows to move · Space / Shift to Phase Dash
+        </p>
+      </div>
+    </section>
+
+    <section class="overlay hidden" id="gameover-overlay" aria-label="Game over summary">
+      <div class="panel gameover-panel" data-ui-control>
+        <div class="gameover-header">
+          <span class="gameover-mode mono" id="go-mode">ENDLESS</span>
+          <span class="new-best-badge hidden" id="go-new-best">NEW BEST</span>
+        </div>
+
+        <div class="go-score mono" id="go-score">0</div>
+
+        <div class="go-grid">
+          <div class="go-cell">
+            <span class="go-label">TIME</span>
+            <span class="go-val mono" id="go-time">00:00.0</span>
+          </div>
+          <div class="go-cell">
+            <span class="go-label">MAX MULT</span>
+            <span class="go-val mono gold" id="go-mult">x1.0</span>
+          </div>
+          <div class="go-cell">
+            <span class="go-label">GRAZES</span>
+            <span class="go-val mono cyan" id="go-grazes">0</span>
+          </div>
+        </div>
+
+        <div class="go-actions">
+          <button id="btn-retry" class="primary-btn" type="button" data-ui-control>RETRY</button>
+          <button id="btn-share" class="secondary-btn" type="button" data-ui-control>SHARE</button>
+        </div>
+
+        <div class="go-footer">
+          <button id="btn-switch-mode" class="ghost-btn" type="button" data-ui-control>
+            SWITCH TO DAILY
+          </button>
+          <span class="retry-hint mono">SPACE / R / TAP ARENA</span>
+        </div>
+      </div>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
